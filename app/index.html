@@ -18,7 +18,7 @@ nav{display:flex;gap:6px;flex-wrap:wrap}
 nav button{border:1.5px solid var(--ln,var(--bd));background:var(--card);color:var(--tx);padding:8px 16px;border-radius:999px;font:600 15px inherit;font-family:inherit;cursor:pointer}
 nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
-main{max-width:1100px;margin:0 auto;padding:16px}
+main{max-width:1440px;margin:0 auto;padding:16px 24px}
 .pos{display:grid;grid-template-columns:1fr 340px;gap:16px}
 @media(max-width:800px){.pos{grid-template-columns:1fr}}
 .cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -70,7 +70,7 @@ input,select{border:1.5px solid var(--ln,var(--bd));border-radius:12px;backgroun
 .btn{border-radius:999px}
 .res{background:var(--ac)}
 h3{margin:8px 0 4px;font-size:15px}
-.pos{grid-template-columns:1fr 370px;gap:20px}
+.pos{grid-template-columns:minmax(0,1fr) 370px;gap:20px}
 @media(max-width:860px){.pos{grid-template-columns:1fr}.cart{position:static}}
 .dt{color:var(--mut);text-transform:capitalize}
 .hr{display:flex;align-items:center;gap:10px}
@@ -106,7 +106,8 @@ h3{margin:8px 0 4px;font-size:15px}
 .tgl button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:var(--tx)}
 .tgl button.on{background:var(--ac);color:#fff}
 .two2{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:12px}
-.two2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.two2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);min-width:0}
+.two2 input{width:100%;min-width:0}
 .oi{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .oi .n{flex:1;display:flex;flex-direction:column}
 .oi small{color:var(--mut)}
@@ -115,6 +116,18 @@ h3{margin:8px 0 4px;font-size:15px}
 .th{width:40px;height:40px;object-fit:cover;border-radius:8px;vertical-align:middle}
 .pill.sm{padding:6px 10px;font-size:13px;display:inline-block}
 .npv img{width:40px;height:40px;object-fit:cover;border-radius:8px}
+#lk{position:fixed;inset:0;z-index:50;background:var(--bg);align-items:center;justify-content:center}
+.lkb{width:min(360px,90vw);text-align:center;background:var(--card);border:1.5px solid var(--ln,var(--bd));border-radius:28px;padding:32px 28px;display:flex;flex-direction:column;gap:12px}
+.lkb h2{margin:0;color:var(--ac)}
+.lkb p{margin:0;color:var(--mut)}
+.lki{font-size:48px}
+.lkb input{font-size:22px;text-align:center;letter-spacing:.3em;padding:10px}
+.lkl{background:none;border:0;color:var(--mut);cursor:pointer;font-family:inherit;text-decoration:underline}
+#lke{color:var(--bad);min-height:20px;font-weight:600}
+.rec{border:2px dashed var(--hi);border-radius:16px;padding:14px;margin-bottom:12px}
+.rec b{font-size:26px;letter-spacing:.15em}
+.rec p{font-size:14px;margin:8px 0}
+.mut{color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 </style>
@@ -124,9 +137,10 @@ h3{margin:8px 0 4px;font-size:15px}
   <h1 id="ttl">CAISSECAFE</h1>
   <span id="dt" class="dt"></span>
   <nav id="nav" style="margin-left:auto"></nav>
-  <div class="hr"><span id="tc" class="pill"></span><button class="pill" onclick="go('bord')">Rapport 📄</button><button class="bell" id="bl" onclick="go('stock')" aria-label="Stock bas"></button></div>
+  <div class="hr"><span id="tc" class="pill"></span><button class="pill" onclick="go('bord')">Rapport 📄</button><button class="pill" id="lkb" onclick="lockNow()" style="display:none" aria-label="Verrouiller">🔒</button><button class="bell" id="bl" onclick="go('stock')" aria-label="Stock bas"></button></div>
 </header>
 <main id="app"></main>
+<div id="lk" style="display:none"><div class="lkb"><div class="lki">🔒</div><h2 id="lkt">CAISSECAFE</h2><p id="lkm">Entrez votre code pour déverrouiller</p><input id="lkp" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code" onkeydown="if(event.key==='Enter')tryUnlock()"><input id="lkq" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nouveau code" style="display:none" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn" onclick="tryUnlock()">Déverrouiller</button><button class="lkl" onclick="forgot()">Code oublié ?</button><div id="lke" role="alert"></div></div></div>
 <div id="toast" role="status"></div>
 <script>
 var KEY="cafeteria-v1",tab="caisse",cat="Tout",cart={},pend=null,om="Sur place",cust="",tbl="",sq="";
@@ -184,6 +198,31 @@ function newPhoto(inp){var f=inp.files&&inp.files[0];if(!f)return;shrink(f,funct
 function delImg(id){delete pid(id).img;save();render()}
 function pim(p){return p.img?'<img src="'+p.img+'" alt="">':(p.i||ic(p.c))}
 function photoCell(p){return(p.img?'<img class="th" src="'+p.img+'" alt=""> ':'')+'<label class="pill sm">'+(p.img?'Changer':'Ajouter')+'<input type="file" accept="image/*" hidden onchange="setImg('+p.id+',this)"></label>'+(p.img?' <button class="btn s sm" onclick="delImg('+p.id+')">Retirer</button>':'')}
+var locked=false,lastAct=Date.now(),newRec="",rec=false;
+function hh(s){var a=1779033703,b=3144134277,i,c;s="cc|"+s;for(i=0;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+function chkLock(){var l=document.getElementById("lk");if(!l)return;l.style.display=locked?"flex":"none";document.getElementById("app").style.visibility=locked?"hidden":"visible";var b=document.getElementById("lkb");if(b)b.style.display=(S.lock&&S.lock.h)?"inline-block":"none";if(locked)document.getElementById("lkt").textContent=S.name}
+function lockNow(){if(S.lock&&S.lock.h){locked=true;pend=null;chkLock();var p=document.getElementById("lkp");p.value="";setTimeout(function(){p.focus()},50)}}
+function forgot(){rec=!rec;document.getElementById("lkq").style.display=rec?"block":"none";document.getElementById("lkm").textContent=rec?"Entrez le code de secours, puis un nouveau code":"Entrez votre code pour déverrouiller";document.getElementById("lkp").placeholder=rec?"Code de secours":"Code";document.getElementById("lke").textContent="";document.querySelector(".lkl").textContent=rec?"Retour":"Code oublié ?"}
+function tryUnlock(){var p=document.getElementById("lkp"),q=document.getElementById("lkq"),e=document.getElementById("lke");
+  if(rec){if(hh(p.value.trim())!==S.lock.r){e.textContent="Code de secours incorrect";return}if(!/^\d{4,8}$/.test(q.value)){e.textContent="Nouveau code : 4 à 8 chiffres";return}S.lock.h=hh(q.value);save();q.value="";forgot()}
+  else if(hh(p.value)!==S.lock.h){e.textContent="Code incorrect";p.value="";p.focus();return}
+  p.value="";e.textContent="";locked=false;lastAct=Date.now();render()}
+function setPin(){var a=document.getElementById("pa").value,b=document.getElementById("pb").value;if(!/^\d{4,8}$/.test(a)){toast("Code : 4 à 8 chiffres");return}if(a!==b){toast("Les deux codes sont différents");return}newRec=String(Math.floor(10000000+Math.random()*89999999));S.lock={h:hh(a),r:hh(newRec),m:0};save();toast("Verrouillage activé");render()}
+function ackRec(){newRec="";render()}
+function chgPin(){var c=document.getElementById("pc").value,a=document.getElementById("pa").value;if(hh(c)!==S.lock.h){toast("Code actuel incorrect");return}if(!/^\d{4,8}$/.test(a)){toast("Nouveau code : 4 à 8 chiffres");return}S.lock.h=hh(a);save();toast("Code modifié");render()}
+function offPin(){var c=document.getElementById("pc").value;if(hh(c)!==S.lock.h){toast("Saisissez le code actuel");return}S.lock=null;save();toast("Verrouillage désactivé");render()}
+function setAuto(v){S.lock.m=+v;save();toast("Enregistré")}
+function vLock(){
+  var h='<div class="box" style="margin-top:16px"><h2>Verrouillage</h2>';
+  if(newRec)h+='<div class="rec"><b>Code de secours : '+newRec+'</b><p>Notez-le dans un endroit sûr. Il permet de changer le code en cas d’oubli. Il ne sera plus affiché.</p><button class="btn sm" onclick="ackRec()">J’ai noté le code</button></div>';
+  if(!(S.lock&&S.lock.h)){
+    h+='<p class="mut">Protégez la caisse par un code de 4 à 8 chiffres.</p><div class="form"><input id="pa" type="password" inputmode="numeric" maxlength="8" placeholder="Nouveau code"><input id="pb" type="password" inputmode="numeric" maxlength="8" placeholder="Confirmer le code"><button class="btn sm" onclick="setPin()">Activer le verrouillage</button></div>';
+  }else{
+    h+='<div class="form"><button class="btn sm" onclick="lockNow()">Verrouiller maintenant</button><select onchange="setAuto(this.value)" aria-label="Verrouillage automatique">'+[[0,"Verrouillage auto : jamais"],[1,"Après 1 minute"],[5,"Après 5 minutes"],[15,"Après 15 minutes"]].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===(S.lock.m||0)?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select></div><div class="form"><input id="pc" type="password" inputmode="numeric" maxlength="8" placeholder="Code actuel"><input id="pa" type="password" inputmode="numeric" maxlength="8" placeholder="Nouveau code"><button class="btn sm" onclick="chgPin()">Changer le code</button><button class="btn s sm" onclick="offPin()">Désactiver</button></div>';
+  }
+  return h+'</div>'}
+["click","keydown","touchstart","mousemove"].forEach(function(ev){document.addEventListener(ev,function(){lastAct=Date.now()},true)});
+setInterval(function(){if(S.lock&&S.lock.h&&S.lock.m&&!locked&&Date.now()-lastAct>S.lock.m*60000)lockNow()},5000);
 function setOm(v){om=v;render()}
 function setSq(v){sq=v;render();var e=document.getElementById("sq");if(e){e.focus();e.setSelectionRange(v.length,v.length)}}
 function vPos(){
@@ -250,6 +289,7 @@ function vBord(){
   return h+'</div></div>'}
 
 function render(){
+  chkLock();
   var td=S.sales.filter(function(s){return day(s.t)===day(Date.now())}).length,lw=S.products.filter(function(p){return p.s<=p.t}).length;
   document.getElementById("dt").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   document.getElementById("tc").textContent="Total : "+td+" commandes";
@@ -257,8 +297,8 @@ function render(){
   document.getElementById("ttl").textContent=S.logo+" "+S.name;document.title=S.name;
   var tabs=[["caisse","Caisse"],["stock","Stock"],["ventes","Ventes"],["bord","Tableau de bord"],["reg","Réglages"]];
   document.getElementById("nav").innerHTML=tabs.map(function(t){return'<button class="'+(t[0]===tab?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join("");
-  document.getElementById("app").innerHTML={caisse:vPos,stock:vStock,ventes:vVentes,bord:vBord,reg:vReg}[tab]()}
-load();render();
+  document.getElementById("app").innerHTML={caisse:vPos,stock:vStock,ventes:vVentes,bord:vBord,reg:function(){return vReg()+vLock()}}[tab]()}
+load();if(S.lock&&S.lock.h)locked=true;lastAct=Date.now();render();if(locked)setTimeout(function(){document.getElementById("lkp").focus()},100);
 </script>
 </body>
 </html>
